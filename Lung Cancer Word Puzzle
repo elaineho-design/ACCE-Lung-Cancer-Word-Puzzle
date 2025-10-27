@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { 
+    font-family: helvetica; 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+  }
+  .container { 
+    display: flex; 
+    flex-direction: column; 
+    align-items: center; 
+    margin-bottom: 20px; 
+  }
+  h2 { text-align: center; }
+
+  table { 
+    border-collapse: collapse; 
+    margin-top: 10px; 
+  }
+  td {
+    width: 30px;
+    height: 30px;
+    text-align: center;
+    border: 1px solid #333;
+    cursor: pointer;
+    user-select: none;
+    font-weight: bold;
+    font-size: 18px;
+  }
+  td.highlight {
+    background-color: green;
+    color: white;
+  }
+
+  .keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 15px;
+  }
+  .keywords span {
+    font-size: 18px;
+    padding: 3px 6px;
+    border: 1px solid #333;
+    border-radius: 4px;
+  }
+  .keywords span.found {
+    background-color: green;
+    color: white;
+  }
+
+  button {
+    margin: 5px;
+    padding: 6px 12px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Word Search</h2>
+  <div>
+    <button id="showAnswer">Show Answers</button>
+    <button id="clearAll">Clear All</button>
+  </div>
+  <table id="wordSearch"></table>
+</div>
+
+<div class="container">
+  <h2>Find these keywords</h2>
+  <div class="keywords" id="keywordList">
+    <span data-word="Equity">Equity</span>
+    <span data-word="Screening">Screening</span>
+    <span data-word="Prevention">Prevention</span>
+    <span data-word="Smoking">Smoking</span>
+    <span data-word="Quit">Quit</span>
+    <span data-word="Breathe">Breathe</span>
+    <span data-word="Support">Support</span>
+    <span data-word="Hope">Hope</span>
+  </div>
+</div>
+
+<script>
+// 10x10 grid letters
+const letters = [
+  'D','Y','M','Q','O','H','H','Y','D','A',
+  'Z','D','H','G','U','L','O','Z','Z','B',
+  'G','U','T','K','A','I','U','P','Y','R',
+  'S','U','P','P','O','R','T','T','E','E',
+  'S','C','R','E','E','N','I','N','G','A',
+  'T','G','O','T','Y','U','L','L','V','T',
+  'D','O','P','S','Q','B','T','O','N','H',
+  'Q','A','L','E','B','Q','X','X','W','E',
+  'P','R','E','V','E','N','T','I','O','N',
+  'I','S','G','S','M','O','K','I','N','G'
+];
+
+// Word positions
+const words = {
+  "Equity": [[7,3],[6,4],[5,5],[4,6],[3,7],[2,8]],
+  "Screening": [[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8]],
+  "Prevention": [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,6],[8,7],[8,8],[8,9]],
+  "Smoking": [[9,3],[9,4],[9,5],[9,6],[9,7],[9,8],[9,9]],
+  "Quit": [[0,3],[1,4],[2,5],[3,6]],
+  "Breathe": [[1,9],[2,9],[3,9],[4,9],[5,9],[6,9],[7,9]],
+  "Support": [[3,0],[3,1],[3,2],[3,3],[3,4],[3,5],[3,6]],
+  "Hope": [[0,5],[1,6],[2,7],[3,8]]
+};
+
+const table = document.getElementById('wordSearch');
+let index = 0;
+const cellMap = [];
+const foundWords = new Set();
+
+// Build table
+for (let i = 0; i < 10; i++) {
+  const row = document.createElement('tr');
+  cellMap[i] = [];
+  for (let j = 0; j < 10; j++) {
+    const cell = document.createElement('td');
+    cell.textContent = letters[index++];
+    cell.dataset.row = i;
+    cell.dataset.col = j;
+    row.appendChild(cell);
+    cellMap[i][j] = cell;
+  }
+  table.appendChild(row);
+}
+
+// Highlight / unhighlight helpers
+function highlightWord(word) {
+  for (const p of words[word]) {
+    cellMap[p[0]][p[1]].classList.add('highlight');
+  }
+  const keywordElem = document.querySelector(`.keywords span[data-word="${word}"]`);
+  if (keywordElem) keywordElem.classList.add('found');
+}
+
+function unhighlightWord(word) {
+  for (const p of words[word]) {
+    cellMap[p[0]][p[1]].classList.remove('highlight');
+  }
+  const keywordElem = document.querySelector(`.keywords span[data-word="${word}"]`);
+  if (keywordElem) keywordElem.classList.remove('found');
+}
+
+// Click to find words
+table.addEventListener('click', function(e) {
+  if (e.target.tagName === 'TD') {
+    const r = parseInt(e.target.dataset.row);
+    const c = parseInt(e.target.dataset.col);
+
+    for (const word in words) {
+      for (const pos of words[word]) {
+        if (pos[0] === r && pos[1] === c) {
+          if (!foundWords.has(word)) {
+            highlightWord(word);
+            foundWords.add(word);
+          }
+          return;
+        }
+      }
+    }
+  }
+});
+
+// Show/Hide Answers toggle
+let showingAnswers = false;
+document.getElementById('showAnswer').addEventListener('click', () => {
+  if (!showingAnswers) {
+    // show all words
+    for (const word in words) highlightWord(word);
+    showingAnswers = true;
+    document.getElementById('showAnswer').textContent = "Hide Answers";
+  } else {
+    // hide only those not found by user
+    for (const word in words) {
+      if (!foundWords.has(word)) unhighlightWord(word);
+    }
+    showingAnswers = false;
+    document.getElementById('showAnswer').textContent = "Show Answers";
+  }
+});
+
+// Clear All button
+document.getElementById('clearAll').addEventListener('click', () => {
+  for (let i = 0; i < 10; i++) {
+    for (let j = 0; j < 10; j++) {
+      cellMap[i][j].classList.remove('highlight');
+    }
+  }
+  document.querySelectorAll('.keywords span').forEach(span => span.classList.remove('found'));
+  foundWords.clear();
+  showingAnswers = false;
+  document.getElementById('showAnswer').textContent = "Show Answers";
+});
+</script>
+
+</body>
+</html>
